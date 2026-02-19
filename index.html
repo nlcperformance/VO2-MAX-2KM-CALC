@@ -3,329 +3,313 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>VO2 Max Estimation Dashboard</title>
-    <!-- Load Tailwind CSS -->
+    <title>VO2 Max Performance Analyzer</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Load Inter font -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
     <style>
         body {
             font-family: 'Inter', sans-serif;
+            background-color: #0a0a0a;
+            background-image: 
+                linear-gradient(to right, #1a1a1a 1px, transparent 1px),
+                linear-gradient(to bottom, #1a1a1a 1px, transparent 1px);
+            background-size: 40px 40px;
         }
-        /* Custom styles for number inputs */
-        input[type="number"]::-webkit-inner-spin-button,
-        input[type="number"]::-webkit-outer-spin-button {
-            -webkit-appearance: none;
-            margin: 0;
+        .orange-glow {
+            box-shadow: 0 0 15px rgba(249, 115, 22, 0.2);
         }
-        input[type="number"] {
-            -moz-appearance: textfield;
+        input, select {
+            background-color: #1a1a1a !important;
+            border: 1px solid #333 !important;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 0.05em;
+        }
+        input:focus, select:focus {
+            border-color: #f97316 !important;
+            outline: none;
+            ring: 0;
+        }
+        /* Fixed Gauge Container with better clearance */
+        .gauge-container {
+            position: relative;
+            width: 280px;
+            height: 150px;
+            margin: 0 auto;
+        }
+        .gauge-bg {
+            fill: none;
+            stroke: #1f2937;
+            stroke-width: 18;
+            stroke-linecap: round;
+        }
+        .gauge-fill {
+            fill: none;
+            stroke: #ffffff;
+            stroke-width: 18;
+            stroke-linecap: round;
+            stroke-dasharray: 314.159; /* PI * R where R=100 */
+            stroke-dashoffset: 314.159;
+            transition: stroke-dashoffset 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .status-label {
+            letter-spacing: 0.1em;
+            font-weight: 800;
         }
     </style>
 </head>
-<body class="bg-gray-900 text-white min-h-screen antialiased">
+<body class="text-white min-h-screen p-4 md:p-10">
 
-    <div class="container mx-auto max-w-2xl p-4 md:p-8">
+    <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
         
-        <!-- Header -->
-        <header class="text-center mb-8">
-            <h1 class="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500">VO2 Max Estimation Dashboard</h1>
-            <p class="text-lg text-gray-400 mt-2">Estimate your VO2 Max from a 2000m time trial.</p>
-        </header>
-
-        <!-- Input Form -->
-        <form id="vo2Form" class="bg-gray-800 p-6 rounded-2xl shadow-2xl space-y-6">
-            
-            <!-- Exercise Selection -->
-            <div>
-                <label for="exercise" class="block text-sm font-medium text-gray-300 mb-2">1. Select Exercise (2000m Test)</label>
-                <select id="exercise" name="exercise" class="w-full bg-gray-700 text-white border-gray-600 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500 p-3">
-                    <option value="row">Rowing Erg (Concept2)</option>
-                    <option value="run">Running</option>
-                    <option value="ski">Ski Erg (Concept2)</option>
-                </select>
-            </div>
-
-            <!-- Time Input -->
-            <fieldset>
-                <legend class="block text-sm font-medium text-gray-300 mb-2">2. Enter 2000m Time</legend>
-                <div class="flex space-x-4">
-                    <div class="flex-1">
-                        <label for="minutes" class="sr-only">Minutes</label>
-                        <input type="number" name="minutes" id="minutes" placeholder="Minutes" required class="w-full bg-gray-700 text-white border-gray-600 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500 p-3 text-center" min="0">
-                    </div>
-                    <span class="text-gray-400 text-2xl font-bold">:</span>
-                    <div class="flex-1">
-                        <label for="seconds" class="sr-only">Seconds</label>
-                        <input type="number" name="seconds" id="seconds" placeholder="Seconds" required class="w-full bg-gray-700 text-white border-gray-600 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500 p-3 text-center" min="0" max="59">
-                    </div>
-                </div>
-            </fieldset>
-
-            <!-- Demographic Inputs -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                    <label for="weight" class="block text-sm font-medium text-gray-300 mb-2">3. Weight (kg)</label>
-                    <input type="number" name="weight" id="weight" placeholder="e.g., 75" required class="w-full bg-gray-700 text-white border-gray-600 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500 p-3" min="1">
-                </div>
-                <div>
-                    <label for="age" class="block text-sm font-medium text-gray-300 mb-2">4. Age</label>
-                    <input type="number" name="age" id="age" placeholder="e.g., 30" required class="w-full bg-gray-700 text-white border-gray-600 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500 p-3" min="1">
-                </div>
-                <div>
-                    <label for="gender" class="block text-sm font-medium text-gray-300 mb-2">5. Gender</label>
-                    <select id="gender" name="gender" class="w-full bg-gray-700 text-white border-gray-600 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500 p-3">
-                        <option value="male">Male</option>
-                        <option value="female">Female</option>
-                    </select>
-                </div>
-            </div>
-
-            <!-- Submit Button -->
-            <button type="submit" class="w-full bg-gradient-to-r from-blue-500 to-purple-600 text-white font-bold py-3 px-4 rounded-lg shadow-lg hover:from-blue-600 hover:to-purple-700 transition duration-300 ease-in-out transform hover:-translate-y-0.5">
-                Calculate VO2 Max
-            </button>
-        </form>
-
-        <!-- Result Card -->
-        <div id="resultCard" class="bg-gray-800 p-6 rounded-2xl shadow-2xl mt-8 hidden">
-            <!-- Error Message -->
-            <div id="errorMessage" class="hidden text-center p-4 bg-red-800 text-red-100 rounded-lg">
-                <h3 class="font-bold text-lg mb-2">Calculation Not Available</h3>
-                <p id="errorText" class="text-sm"></p>
-            </div>
-            
-            <!-- Success Message -->
-            <div id="successMessage" class="hidden text-center">
-                <h2 class="text-lg font-medium text-gray-400">Estimated VO2 Max</h2>
-                <p id="vo2Value" class="text-6xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500 my-2">53.5</p>
-                <p class="text-gray-400 text-sm mb-4">ml/kg/min</p>
+        <!-- Sidebar: Biometric Input -->
+        <div class="lg:col-span-3 space-y-6">
+            <div class="bg-[#111] p-6 rounded-sm border-t-4 border-orange-600 shadow-xl">
+                <h2 class="text-sm font-bold tracking-widest text-gray-400 mb-6 uppercase">Biometric Input</h2>
                 
-                <div class="bg-gray-700 rounded-lg p-4">
-                    <div class="flex justify-between items-center">
-                        <span class="text-gray-400">Fitness Category</span>
-                        <span id="fitnessCategory" class="font-bold text-lg text-blue-300">Excellent</span>
+                <form id="vo2Form" class="space-y-5">
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-500 mb-2 tracking-widest uppercase">Exercise (2000m)</label>
+                        <select id="exercise" class="w-full p-3 text-white rounded-sm">
+                            <option value="run">Running</option>
+                            <option value="row">Rowing Erg</option>
+                            <option value="ski">Ski Erg</option>
+                        </select>
                     </div>
-                    <p id="methodology" class="text-xs text-gray-500 mt-3 text-left"></p>
-                </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-500 mb-2 tracking-widest uppercase">Sex</label>
+                        <select id="gender" class="w-full p-3 text-white rounded-sm">
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-500 mb-2 tracking-widest uppercase">Age</label>
+                        <input type="number" id="age" placeholder="42" required class="w-full p-3 text-white rounded-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-500 mb-2 tracking-widest uppercase">Weight (kg)</label>
+                        <input type="number" id="weight" placeholder="80" required class="w-full p-3 text-white rounded-sm">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-500 mb-2 tracking-widest uppercase">Mins</label>
+                            <input type="number" id="minutes" placeholder="8" required class="w-full p-3 text-white rounded-sm">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-500 mb-2 tracking-widest uppercase">Secs</label>
+                            <input type="number" id="seconds" placeholder="0" required class="w-full p-3 text-white rounded-sm">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full bg-orange-600 hover:bg-orange-700 text-black font-extrabold py-4 rounded-sm tracking-widest transition-all uppercase mt-4">
+                        Analyze Performance
+                    </button>
+                </form>
+            </div>
+
+            <!-- Footer Quote -->
+            <div class="bg-[#111] p-6 rounded-sm border-l-2 border-gray-800">
+                <h3 class="text-[10px] font-extrabold text-orange-600 italic tracking-widest uppercase mb-2">Why these metrics?</h3>
+                <p class="text-[11px] text-gray-500 leading-relaxed font-medium">
+                    VO2 Max is one of the highest predictors of all-cause mortality. High performance in this category correlates to a 3x-5x reduction in mortality risk as identified by longevity specialists.
+                </p>
             </div>
         </div>
 
+        <!-- Main Dashboard Area -->
+        <div class="lg:col-span-9 space-y-8">
+            
+            <div id="resultsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-6 opacity-40 transition-opacity duration-500">
+                
+                <!-- Aerobic Capacity Card -->
+                <div class="bg-[#111] p-8 rounded-sm flex flex-col items-center justify-between min-h-[380px]">
+                    <h3 class="text-[10px] font-bold text-gray-500 tracking-widest uppercase">Aerobic Capacity (VO2)</h3>
+                    
+                    <div class="gauge-container mt-4">
+                        <svg viewBox="0 0 240 140" class="w-full h-full">
+                            <!-- Arc path: R=100, Start=(20,120), End=(220,120) -->
+                            <path d="M 20 120 A 100 100 0 0 1 220 120" class="gauge-bg" />
+                            <path id="vo2GaugeFill" d="M 20 120 A 100 100 0 0 1 220 120" class="gauge-fill" />
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-end pb-8">
+                            <span id="percentileLabel" class="text-6xl font-black italic">0</span>
+                            <span class="text-[10px] font-bold text-gray-500 tracking-widest uppercase">Percentile</span>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 text-center">
+                        <p id="vo2ResultValue" class="text-xs font-bold text-gray-300 tracking-widest uppercase mb-1">Estimated: -- ml/kg/min</p>
+                        <p id="statusLabel" class="status-label text-xs text-orange-600 uppercase">Status: Initializing</p>
+                    </div>
+                </div>
+
+                <!-- Secondary Info / Comparison Card -->
+                <div class="bg-[#111] p-8 rounded-sm flex flex-col items-center justify-center space-y-4">
+                    <div id="errorDisplay" class="hidden text-center">
+                        <p id="errorText" class="text-orange-600 font-bold text-sm"></p>
+                    </div>
+                    <div id="placeholderDisplay" class="text-center space-y-4">
+                        <div class="w-16 h-16 border-4 border-gray-800 border-t-orange-600 rounded-full animate-spin mx-auto mb-4"></div>
+                        <p class="text-gray-500 uppercase text-[10px] tracking-[0.2em]">Awaiting performance data</p>
+                    </div>
+                    <div id="infoDisplay" class="hidden text-left w-full space-y-6">
+                         <h3 class="text-[10px] font-bold text-gray-500 tracking-widest uppercase">Calculation Insight</h3>
+                         <p id="methodologyText" class="text-xs text-gray-400 leading-relaxed italic"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Elite Decile Target Card -->
+            <div class="bg-[#111] p-10 rounded-sm border-l-[6px] border-orange-600 shadow-2xl">
+                <div class="flex items-center space-x-3 mb-8">
+                    <div class="w-2 h-2 bg-orange-600"></div>
+                    <h2 class="text-xl font-black italic tracking-tight uppercase">The "Elite" Decile Target</h2>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-12">
+                    <div class="space-y-3">
+                        <h4 class="text-[10px] font-bold text-gray-500 tracking-widest uppercase">Target Performance Level</h4>
+                        <div class="flex items-baseline space-x-2">
+                            <span class="text-4xl font-black italic uppercase">Superior</span>
+                        </div>
+                        <div class="w-full h-[2px] bg-gray-800 mt-2">
+                            <div id="targetBar" class="h-full bg-orange-600 transition-all duration-1000" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <h4 class="text-[10px] font-bold text-gray-500 tracking-widest uppercase">VO2 Max Goal</h4>
+                        <div class="flex items-baseline space-x-2">
+                            <span id="vo2Goal" class="text-4xl font-black">--</span>
+                            <span class="text-xs font-bold text-gray-500 uppercase tracking-widest">ml/kg/min</span>
+                        </div>
+                        <div class="w-full h-[2px] bg-gray-800 mt-2">
+                            <div class="h-full bg-orange-600" style="width: 85%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script>
+        const NORMS = {
+            male: [
+                { age: [13, 19], cats: [35.0, 38.3, 45.1, 50.9, 55.9] },
+                { age: [20, 29], cats: [33.0, 36.4, 42.4, 46.4, 52.4] },
+                { age: [30, 39], cats: [31.5, 35.4, 40.9, 44.9, 49.4] },
+                { age: [40, 49], cats: [30.2, 33.5, 38.9, 43.7, 48.0] },
+                { age: [50, 59], cats: [26.1, 30.9, 35.7, 40.9, 45.3] },
+                { age: [60, 99], cats: [20.5, 26.0, 32.2, 36.4, 44.2] }
+            ],
+            female: [
+                { age: [13, 19], cats: [25.0, 30.9, 34.9, 38.9, 41.9] },
+                { age: [20, 29], cats: [23.6, 28.9, 32.9, 36.9, 41.0] },
+                { age: [30, 39], cats: [22.8, 26.9, 31.4, 35.6, 40.0] },
+                { age: [40, 49], cats: [21.0, 24.4, 28.9, 32.8, 36.9] },
+                { age: [50, 59], cats: [20.2, 22.7, 26.9, 31.4, 35.7] },
+                { age: [60, 99], cats: [17.5, 20.1, 24.4, 28.9, 32.8] }
+            ]
+        };
+
+        function getVO2Stats(vo2, age, gender) {
+            const ageGroup = NORMS[gender].find(g => age >= g.age[0] && age <= g.age[1]);
+            if (!ageGroup) return { percentile: 0, status: "Unknown", goal: 50 };
+
+            const thresholds = ageGroup.cats;
+            const labels = ["Poor", "Fair", "Average", "Good", "Excellent", "Superior"];
+            
+            // Linear interpolation for percentile estimate
+            let percentile = 0;
+            if (vo2 < thresholds[0]) percentile = (vo2 / thresholds[0]) * 20;
+            else if (vo2 < thresholds[1]) percentile = 20 + ((vo2 - thresholds[0]) / (thresholds[1] - thresholds[0])) * 20;
+            else if (vo2 < thresholds[2]) percentile = 40 + ((vo2 - thresholds[1]) / (thresholds[2] - thresholds[1])) * 20;
+            else if (vo2 < thresholds[3]) percentile = 60 + ((vo2 - thresholds[2]) / (thresholds[3] - thresholds[2])) * 20;
+            else if (vo2 < thresholds[4]) percentile = 80 + ((vo2 - thresholds[3]) / (thresholds[4] - thresholds[3])) * 15;
+            else percentile = 95 + Math.min(4, (vo2 - thresholds[4]) / 2);
+
+            let statusIdx = thresholds.findIndex(t => vo2 < t);
+            if (statusIdx === -1) statusIdx = 5;
+            
+            const statusLabel = labels[statusIdx];
+            const isSuboptimal = statusIdx < 4; // Below Excellent
+
+            return {
+                percentile: Math.round(percentile),
+                status: isSuboptimal ? `STATUS: SUB-OPTIMAL (${statusLabel})` : `STATUS: OPTIMAL (${statusLabel})`,
+                goal: thresholds[4],
+                color: isSuboptimal ? '#f97316' : '#22c55e'
+            };
+        }
+
         document.getElementById('vo2Form').addEventListener('submit', function(e) {
             e.preventDefault();
-
-            // --- 1. Get All Input Values ---
+            
             const exercise = document.getElementById('exercise').value;
-            const minutes = parseInt(document.getElementById('minutes').value) || 0;
-            const seconds = parseInt(document.getElementById('seconds').value) || 0;
             const weight = parseFloat(document.getElementById('weight').value);
             const age = parseInt(document.getElementById('age').value);
             const gender = document.getElementById('gender').value;
+            const totalSeconds = (parseInt(document.getElementById('minutes').value) * 60) + parseInt(document.getElementById('seconds').value);
 
-            // Simple validation
-            if ((minutes === 0 && seconds === 0) || !weight || !age) {
-                // Using a custom modal/alert is better, but for simplicity:
-                console.error("Please fill in all fields with valid numbers.");
-                // We won't use alert() as requested.
-                // In a real app, we'd show an inline error message.
+            let vo2 = 0;
+            let methodology = "";
+            let error = null;
+
+            if (exercise === 'run') {
+                vo2 = (0.2 * (2000 / (totalSeconds / 60))) + 3.5;
+                methodology = "Estimated using ACSM metabolic equations for the oxygen cost of running speed.";
+            } else if (exercise === 'row') {
+                const timeMinutes = totalSeconds / 60;
+                let y = 0;
+                if (gender === 'male') y = (weight > 75) ? 15.7 - (1.5 * timeMinutes) : 15.1 - (1.5 * timeMinutes);
+                else y = (weight > 61.3) ? 14.9 - (1.5 * timeMinutes) : 14.6 - (1.5 * timeMinutes);
+                vo2 = (y * 1000) / weight;
+                methodology = "Based on Concept2 / Hagerman validation for a 2000m maximal rowing effort.";
+            } else {
+                error = "Scientifically validated 2000m formulas for SkiErg VO2 estimation are currently unavailable in literature. 5-minute time trials are recommended.";
+            }
+
+            const resultsGrid = document.getElementById('resultsGrid');
+            const infoDisplay = document.getElementById('infoDisplay');
+            const placeholderDisplay = document.getElementById('placeholderDisplay');
+            const errorDisplay = document.getElementById('errorDisplay');
+
+            resultsGrid.classList.remove('opacity-40');
+            
+            if (error || vo2 < 5) {
+                errorDisplay.classList.remove('hidden');
+                placeholderDisplay.classList.add('hidden');
+                infoDisplay.classList.add('hidden');
+                document.getElementById('errorText').textContent = error || "Performance metric out of realistic range.";
                 return;
             }
 
-            const totalSeconds = (minutes * 60) + seconds;
-            let result = null;
+            const stats = getVO2Stats(vo2, age, gender);
 
-            // --- 2. Route to correct calculation ---
-            switch (exercise) {
-                case 'run':
-                    result = calculateRunVO2Max(totalSeconds);
-                    break;
-                case 'row':
-                    result = calculateRowVO2Max(totalSeconds, weight, gender);
-                    break;
-                case 'ski':
-                    result = calculateSkiVO2Max();
-                    break;
-            }
+            // Update UI
+            errorDisplay.classList.add('hidden');
+            placeholderDisplay.classList.add('hidden');
+            infoDisplay.classList.remove('hidden');
+
+            document.getElementById('vo2ResultValue').textContent = `ESTIMATED: ${vo2.toFixed(1)} ML/KG/MIN`;
+            document.getElementById('methodologyText').textContent = methodology;
+            document.getElementById('vo2Goal').textContent = stats.goal.toFixed(1);
+            document.getElementById('percentileLabel').textContent = stats.percentile;
             
-            displayResult(result, age, gender);
+            const statusEl = document.getElementById('statusLabel');
+            statusEl.textContent = stats.status;
+            statusEl.style.color = stats.color;
+
+            // Animate Gauge: circumference is PI * R = 314.159
+            const offset = 314.159 - (314.159 * (stats.percentile / 100));
+            document.getElementById('vo2GaugeFill').style.strokeDashoffset = offset;
+            document.getElementById('targetBar').style.width = stats.percentile + '%';
         });
-
-        // --- 3. Calculation Functions ---
-
-        /**
-         * Calculates VO2 Max from a 2000m run time.
-         * Uses the ACSM/McArdle, Katch & Katch formula for the oxygen cost of running.
-         * This formula estimates VO2 max based on the metabolic cost of running at that speed.
-         */
-        function calculateRunVO2Max(totalSeconds) {
-            const distanceMeters = 2000;
-            const timeMinutes = totalSeconds / 60.0;
-            
-            // Prevent division by zero if time is 0
-            if (timeMinutes === 0) {
-                return { vo2: null, error: "Time cannot be zero." };
-            }
-            
-            const speedMetersPerMinute = distanceMeters / timeMinutes;
-
-            // ACSM formula for oxygen cost of running: VO2 = (0.2 * speed_m_min) + 3.5
-            const vo2 = (0.2 * speedMetersPerMinute) + 3.5;
-
-            return {
-                vo2: vo2,
-                methodology: "Calculated using the ACSM/McArdle formula for the oxygen cost of running (VO2 = 0.2 * speed_in_m/min + 3.5)."
-            };
-        }
-
-        /**
-         * Calculates VO2 Max from a 2000m row time.
-         * Uses the formula validated by Concept2, based on research by Dr. Fritz Hagerman.
-         * This formula *does* use weight and gender. It assumes a max-effort, "highly trained" attempt.
-         */
-        function calculateRowVO2Max(totalSeconds, weightKg, gender) {
-            const timeMinutes = totalSeconds / 60.0;
-            
-            if (timeMinutes === 0) {
-                return { vo2: null, error: "Time cannot be zero." };
-            }
-            
-            let y = 0;
-
-            // This formula is for "highly trained" individuals, which is
-            // appropriate for a max-effort 2000m test.
-            if (gender === 'male') {
-                if (weightKg > 75) {
-                    y = 15.7 - (1.5 * timeMinutes);
-                } else {
-                    y = 15.1 - (1.5 * timeMinutes);
-                }
-            } else { // female
-                if (weightKg > 61.36) {
-                    y = 14.9 - (1.5 * timeMinutes);
-                } else {
-                    y = 14.6 - (1.5 * timeMinutes);
-                }
-            }
-
-            const vo2 = (y * 1000) / weightKg;
-            
-            // Check for negative VO2 in case of very slow times
-            if (vo2 < 0) {
-                return {
-                    vo2: null,
-                    error: "The time entered is too slow for a valid VO2 Max estimation with this formula."
-                };
-            }
-
-            return {
-                vo2: vo2,
-                methodology: "Calculated using the Concept2 VO2 Max formula (based on Dr. Hagerman's research). This formula is validated for a 2000m rowing ergometer test."
-            };
-        }
-
-        /**
-         * Placeholder for Ski Erg. Returns an error message.
-         */
-        function calculateSkiVO2Max() {
-            return {
-                vo2: null,
-                error: "There is no scientifically validated formula to estimate VO2 max from a 2000m SkiErg time. The standard protocols for the SkiErg are typically 5-minute or 10-minute time trials for max calories or distance."
-            };
-        }
-
-        /**
-         * Gets the fitness category based on score, age, and gender.
-         * Norms are based on common fitness registry data (e.g., FRIEND).
-         */
-        function getFitnessCategory(vo2, age, gender) {
-            const norms = {
-                male: [
-                    { age: [13, 19], cats: [35.0, 38.3, 45.1, 50.9, 55.9] },
-                    { age: [20, 29], cats: [33.0, 36.4, 42.4, 46.4, 52.4] },
-                    { age: [30, 39], cats: [31.5, 35.4, 40.9, 44.9, 49.4] },
-                    { age: [40, 49], cats: [30.2, 33.5, 38.9, 43.7, 48.0] },
-                    { age: [50, 59], cats: [26.1, 30.9, 35.7, 40.9, 45.3] },
-                    { age: [60, 99], cats: [20.5, 26.0, 32.2, 36.4, 44.2] }
-                ],
-                female: [
-                    { age: [13, 19], cats: [25.0, 30.9, 34.9, 38.9, 41.9] },
-                    { age: [20, 29], cats: [23.6, 28.9, 32.9, 36.9, 41.0] },
-                    { age: [30, 39], cats: [22.8, 26.9, 31.4, 35.6, 40.0] },
-                    { age: [40, 49], cats: [21.0, 24.4, 28.9, 32.8, 36.9] },
-                    { age: [50, 59], cats: [20.2, 22.7, 26.9, 31.4, 35.7] },
-                    { age: [60, 99], cats: [17.5, 20.1, 24.4, 28.9, 32.8] }
-                ]
-            };
-            const labels = ["Very Poor", "Poor", "Fair", "Average", "Good", "Excellent", "Superior"];
-            
-            const ageGroup = norms[gender].find(g => age >= g.age[0] && age <= g.age[1]);
-            if (!ageGroup) return "N/A";
-
-            if (vo2 < ageGroup.cats[0]) return labels[0];
-            if (vo2 <= ageGroup.cats[1]) return labels[1];
-            if (vo2 <= ageGroup.cats[2]) return labels[2];
-            if (vo2 <= ageGroup.cats[3]) return labels[3];
-            if (vo2 <= ageGroup.cats[4]) return labels[4];
-            if (vo2 <= ageGroup.cats[5]) return labels[5]; // Excellent
-            return labels[6]; // Superior
-        }
-
-        /**
-         * Displays the final result or an error message in the UI.
-         */
-        function displayResult(result, age, gender) {
-            const resultCard = document.getElementById('resultCard');
-            const errorMessage = document.getElementById('errorMessage');
-            const successMessage = document.getElementById('successMessage');
-            const errorText = document.getElementById('errorText');
-            
-            const vo2ValueEl = document.getElementById('vo2Value');
-            const categoryEl = document.getElementById('fitnessCategory');
-            const methodologyEl = document.getElementById('methodology');
-
-            resultCard.classList.remove('hidden');
-
-            if (result.vo2 === null) {
-                // Show Error
-                errorMessage.classList.remove('hidden');
-                successMessage.classList.add('hidden');
-                errorText.textContent = result.error;
-            } else {
-                // Show Success
-                errorMessage.classList.add('hidden');
-                successMessage.classList.remove('hidden');
-                
-                const category = getFitnessCategory(result.vo2, age, gender);
-                
-                vo2ValueEl.textContent = result.vo2.toFixed(1);
-                categoryEl.textContent = category;
-                methodologyEl.textContent = result.methodology;
-
-                // Simple color coding for category
-                const categoryColors = {
-                    "Very Poor": "text-red-400",
-                    "Poor": "text-orange-400",
-                    "Fair": "text-yellow-400",
-                    "Average": "text-green-400",
-                    "Good": "text-blue-300",
-                    "Excellent": "text-blue-3C0",
-                    "Superior": "text-purple-400"
-                };
-                
-                // Reset classes
-                const allColorClasses = ["text-red-400", "text-orange-400", "text-yellow-400", "text-green-400", "text-blue-300", "text-purple-400"];
-                allColorClasses.forEach(cls => categoryEl.classList.remove(cls));
-                
-                // Add new class
-                if (categoryColors[category]) {
-                    categoryEl.classList.add(categoryColors[category]);
-                }
-            }
-        }
     </script>
-
 </body>
 </html>
